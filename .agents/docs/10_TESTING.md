@@ -2,6 +2,7 @@
 
 > Как устроено тестирование объекта СМП и как проверяются студенческие артефакты.
 > **Обновлять при изменении:** `services/e2e-tests/`, `scripts/`, `.github/workflows/`, `docs/submission-guide.md`, `docs/checklists.md`
+> **Проверено:** 2026-10-01
 
 ## Обзор
 
