@@ -3,6 +3,16 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
+  # Метрики брокера: backlog очередей, ready/unacked, publish/deliver rate.
+  # Требует включённого плагина rabbitmq_prometheus (см. docker-compose.yaml).
+  - job_name: rabbitmq
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - rabbitmq:15692
+        labels:
+          application: rabbitmq
+
   - job_name: gateway
     metrics_path: /actuator/prometheus
     static_configs:
