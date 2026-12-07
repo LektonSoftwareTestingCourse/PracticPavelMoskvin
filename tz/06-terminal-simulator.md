@@ -31,9 +31,12 @@ Terminal Simulator эмулирует работу POS-терминалов в �
 ```json
 {
   "count": 50,
-  "scenario": "normal"
+  "scenario": "normal",
+  "tps": 10
 }
 ```
+
+`tps` — целевая интенсивность (транзакций в секунду), обязательный параметр.
 
 **Выход:**
 
@@ -137,16 +140,14 @@ Content-Type: application/json
 
 ### 7. Режимы запуска
 
-- `POST /api/simulator/terminal/run` — синхронный (дождаться всех ответов)
-- `[OPTIONAL] POST /api/simulator/terminal/start` + `GET /api/simulator/terminal/status` — асинхронный
+- `POST /api/simulator/terminal/run` — синхронный пакет: отправить `count` транзакций с интенсивностью `tps` и дождаться всех ответов. Для warmup и коротких проверок.
+- `POST /api/simulator/terminal/start-continuous` + `POST /api/simulator/terminal/stop` + `GET /api/simulator/terminal/status` — непрерывный режим с фиксированным TPS: генерация идёт до явной остановки. Обязателен: на нём строятся нагрузочные прогоны (практика 8), где измерительная фаза длится минуты и синхронный вызов не подходит.
 
 ---
 
 ## Дополнительные задания (бонусные баллы)
 
 - Параллельная отправка транзакций (многопоточно, эмулируя реальную нагрузку)
-- Конфигурируемая задержка между транзакциями (rate: transactions per second)
-- Непрерывный режим (`POST /api/simulator/terminal/start-continuous`) — шлёт транзакции постоянно
 - Визуализация прогресса (progress bar в консоли)
 
 ---
