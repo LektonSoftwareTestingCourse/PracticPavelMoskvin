@@ -12,13 +12,14 @@ on:
   workflow_dispatch:
     inputs:
       practice:
-        description: 'Номер практики (1=smoke, 5=e2e, 6=load-smoke)'
+        description: 'Номер практики (1=smoke, 5=e2e, 6=load-smoke, 7=СМП E2E)'
         required: true
         type: choice
         options:
         - '1'
         - '5'
         - '6'
+        - '7'
 
 # Отменяем предыдущие незавершённые прогоны в том же репозитории/ветке.
 concurrency:
@@ -101,7 +102,7 @@ jobs:
       run: docker compose down -v
 
   e2e-tests:
-    if: github.event.inputs.practice == '5'
+    if: inputs.practice == '5' || inputs.practice == '7'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
@@ -118,9 +119,6 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
         cache: 'maven'
-
-    - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install -y jq bc
 
     - name: Create .env file
       run: cp .env.example .env
@@ -153,26 +151,29 @@ jobs:
       env:
         GHCR_USER: ${{ env.GHCR_USER }}
 
-    - name: Start all services
-      run: docker compose up -d
+    - name: Start all services and wait for health checks
+      run: docker compose up -d --wait --wait-timeout 240
+
+    - name: Run E2E tests
       env:
-        GHCR_USER: ${{ env.GHCR_USER }}
-
-    - name: Wait for services to be ready
+        PRACTICE: ${{ inputs.practice }}
       run: |
-        echo "Waiting for services to start"
-        for i in {1..60}; do
-          not_ready=$(docker compose ps --format '{{.Health}}' | grep -E 'starting|unhealthy' | wc -l | tr -d ' ')
-          if [ "$not_ready" == "0" ]; then
-            break
-          fi
-          echo "Waiting ($i/60)"
-          sleep 5
-        done
-        sleep 15
+        test_selection=()
+        if [[ "$PRACTICE" == '5' ]]; then
+          test_selection+=('-Dtest=BinLookupE2eTest,NotificationServiceE2eTest,RabbitMQAsyncE2eTest')
+        else
+          test_selection+=('-Dtest=Practice7E2eTest')
+        fi
+        mvn -B -f services/pom.xml -pl e2e-tests -am test \
+          -DskipE2eTests=false -Dsurefire.failIfNoSpecifiedTests=false "${test_selection[@]}"
 
-    - name: Run e2e tests
-      run: mvn -f services/pom.xml -pl e2e-tests -am test -DskipE2eTests=false
+    - name: Upload E2E test results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: e2e-test-reports
+        path: services/e2e-tests/target/surefire-reports/
+        if-no-files-found: ignore
 
     - name: Show logs on failure
       if: failure()
