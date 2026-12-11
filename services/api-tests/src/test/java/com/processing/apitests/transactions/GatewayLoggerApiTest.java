@@ -2,8 +2,8 @@ package com.processing.apitests.transactions;
 
 import com.processing.apitests.support.ApiTestBase;
 import com.processing.apitests.support.TestData;
-import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,12 +15,8 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
@@ -35,7 +31,6 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GatewayLoggerApiTest extends ApiTestBase {
     @BeforeEach
@@ -163,29 +158,16 @@ class GatewayLoggerApiTest extends ApiTestBase {
     @Test
     @DisplayName("Gateway rate limiting returns 429, Retry-After and a diagnostic body")
     void transactionRateLimitContract() {
-        String clientIp = TestData.clientIp();
-        Map<String, Object> invalidBody = Map.of();
-        List<CompletableFuture<Integer>> calls = IntStream.range(0, 120)
-                .mapToObj(index -> CompletableFuture.supplyAsync(() -> given()
-                        .spec(gateway)
-                        .header("X-Forwarded-For", clientIp)
-                        .body(invalidBody)
-                    .when()
-                        .post("/api/transactions")
-                        .statusCode()))
-                .toList();
-        List<Integer> statuses = new ArrayList<>();
-        calls.forEach(call -> statuses.add(call.join()));
+        RequestSpecification request = gatewayRequest().body(Map.of());
 
-        assertTrue(statuses.contains(429), "At least one request must exhaust the client bucket");
+        // The API test runner configures three tokens per client with no refill.
+        for (int attempt = 0; attempt < 3; attempt++) {
+            request.post("/api/transactions").then()
+                    .statusCode(400)
+                    .body("error", equalTo("VALIDATION_ERROR"));
+        }
 
-        given()
-                .spec(gateway)
-                .header("X-Forwarded-For", clientIp)
-                .body(invalidBody)
-            .when()
-                .post("/api/transactions")
-            .then()
+        request.post("/api/transactions").then()
                 .statusCode(429)
                 .header("Retry-After", equalTo("1"))
                 .body("error", equalTo("RATE_LIMIT_EXCEEDED"))

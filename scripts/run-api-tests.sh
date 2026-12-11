@@ -8,10 +8,9 @@ if [[ ! -f .env ]]; then
   cp .env.example .env
 fi
 
-# Other transaction tests use unique X-Forwarded-For values, so this low limit
-# affects only the explicit 429 contract scenario.
+# Give each test client three tokens with no time-based refill.
 export TRANSACTIONS_RATE_LIMIT_CAPACITY=3
-export TRANSACTIONS_RATE_LIMIT_REFILL_PER_SECOND=1
+export TRANSACTIONS_RATE_LIMIT_REFILL_PER_SECOND=0
 
 compose=(docker compose -f docker-compose.yaml -f docker-compose.api-tests.yaml)
 "${compose[@]}" up -d --build

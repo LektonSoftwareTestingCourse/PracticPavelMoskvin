@@ -7,10 +7,9 @@ if (-not (Test-Path -LiteralPath ".env")) {
     Copy-Item -LiteralPath ".env.example" -Destination ".env"
 }
 
-# A small deterministic bucket keeps the 429 contract test fast. Other transaction
-# tests use a unique X-Forwarded-For value and therefore have isolated buckets.
+# Give each test client three tokens with no time-based refill.
 $env:TRANSACTIONS_RATE_LIMIT_CAPACITY = "3"
-$env:TRANSACTIONS_RATE_LIMIT_REFILL_PER_SECOND = "1"
+$env:TRANSACTIONS_RATE_LIMIT_REFILL_PER_SECOND = "0"
 
 $composeFiles = @("-f", "docker-compose.yaml", "-f", "docker-compose.api-tests.yaml")
 docker compose @composeFiles up -d --build

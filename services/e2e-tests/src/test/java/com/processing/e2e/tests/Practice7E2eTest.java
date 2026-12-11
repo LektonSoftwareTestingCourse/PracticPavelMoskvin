@@ -58,7 +58,7 @@ public class Practice7E2eTest {
     public void limitExceeded() throws Exception {
         SoftAssert checks = new SoftAssert();
         String pan = stack.createCard(10_000, 2_000, 2_500);
-        // Два дня одного месяца, независимо от даты запуска и перехода через полночь.
+
         Instant firstDay = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         Purchase seed = stack.purchase(pan, 1_500, firstDay);
         Reply approved = stack.authorize(seed);
